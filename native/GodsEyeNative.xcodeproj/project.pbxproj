@@ -11,6 +11,8 @@
 		A10000000000000000000003 /* FlightMapScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000006 /* FlightMapScreen.swift */; };
 		A10000000000000000000007 /* GodsEyeCore in Frameworks */ = {isa = PBXBuildFile; productRef = A10000000000000000000022 /* GodsEyeCore */; };
 		A10000000000000000000025 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000026 /* Assets.xcassets */; };
+		A10000000000000000000028 /* CockpitScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000029 /* CockpitScreen.swift */; };
+		A1000000000000000000002B /* CockpitAssetServer.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000000000000000000002C /* CockpitAssetServer.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -19,6 +21,8 @@
 		A10000000000000000000006 /* FlightMapScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FlightMapScreen.swift; sourceTree = "<group>"; };
 		A10000000000000000000008 /* GodsEyeIPad.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = GodsEyeIPad.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		A10000000000000000000026 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		A10000000000000000000029 /* CockpitScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CockpitScreen.swift; sourceTree = "<group>"; };
+		A1000000000000000000002C /* CockpitAssetServer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CockpitAssetServer.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -43,6 +47,8 @@
 				A10000000000000000000005 /* FlightBoard.swift */,
 				A10000000000000000000006 /* FlightMapScreen.swift */,
 				A10000000000000000000026 /* Assets.xcassets */,
+				A10000000000000000000029 /* CockpitScreen.swift */,
+				A1000000000000000000002C /* CockpitAssetServer.swift */,
 			);
 			path = iPadOS;
 			sourceTree = "<group>";
@@ -59,7 +65,7 @@
 		A10000000000000000000013 /* GodsEyeIPad */ = {
 			isa = PBXNativeTarget;
 			buildConfigurationList = A10000000000000000000017 /* Target configurations */;
-			buildPhases = (A10000000000000000000014 /* Sources */, A10000000000000000000009 /* Frameworks */, A10000000000000000000027 /* Resources */,);
+			buildPhases = (A10000000000000000000014 /* Sources */, A10000000000000000000009 /* Frameworks */, A10000000000000000000027 /* Resources */, A1000000000000000000002A /* Stage Cockpit renderer */,);
 			buildRules = ();
 			dependencies = ();
 			name = GodsEyeIPad;
@@ -104,6 +110,28 @@
 		};
 /* End PBXResourcesBuildPhase section */
 
+/* Begin PBXShellScriptBuildPhase section */
+		A1000000000000000000002A /* Stage Cockpit renderer */ = {
+			isa = PBXShellScriptBuildPhase;
+			buildActionMask = 2147483647;
+			files = ();
+			inputPaths = (
+				"$(SRCROOT)/iPadOS/CockpitRenderer/index.html",
+				"$(SRCROOT)/iPadOS/CockpitRenderer/cockpit.js",
+				"$(SRCROOT)/iPadOS/CockpitRenderer/cockpit.css",
+				"$(SRCROOT)/iPadOS/CockpitRenderer/stage-assets.sh",
+			);
+			name = "Stage Cockpit renderer";
+			outputPaths = (
+				"$(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/CockpitRenderer",
+				"$(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/CockpitRenderer/cesium/Cesium.js",
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "\"$SRCROOT/iPadOS/CockpitRenderer/stage-assets.sh\" \"$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH/CockpitRenderer\"\n";
+		};
+/* End PBXShellScriptBuildPhase section */
+
 /* Begin PBXSourcesBuildPhase section */
 		A10000000000000000000014 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
@@ -112,6 +140,8 @@
 				A10000000000000000000001 /* GodsEyeIPadApp.swift in Sources */,
 				A10000000000000000000002 /* FlightBoard.swift in Sources */,
 				A10000000000000000000003 /* FlightMapScreen.swift in Sources */,
+				A10000000000000000000028 /* CockpitScreen.swift in Sources */,
+				A1000000000000000000002B /* CockpitAssetServer.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

@@ -13,6 +13,7 @@ struct FlightMapScreen: View {
     @State private var camera = MapCameraPosition.region(Self.region(near: Self.austin))
     @State private var mapCenter = Self.austin
     @State private var showsFlights = false
+    @State private var showsCockpit = false
 
     var body: some View {
         NavigationStack {
@@ -51,6 +52,9 @@ struct FlightMapScreen: View {
                         }
                     }
             }
+        }
+        .fullScreenCover(isPresented: $showsCockpit) {
+            CockpitScreen(board: board)
         }
         .task(id: request) { [request] in
             guard request.isActive else { return }
@@ -196,9 +200,17 @@ struct FlightMapScreen: View {
                     followButton
                 }
             }
-            Label("Cockpit requires the 3D renderer", systemImage: "lock")
-                .font(.caption)
-                .foregroundStyle(.secondary)
+            if contact.cockpitPose != nil, board.snapshot?.freshness == .current {
+                Button("Enter Cockpit", systemImage: "airplane.circle") {
+                    showsCockpit = true
+                }
+                .buttonStyle(.bordered)
+                .accessibilityIdentifier("aircraft-cockpit")
+            } else {
+                Text("Cockpit needs live geometric altitude and heading")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
         }
         .padding(16)
         .background(.regularMaterial, in: .rect(cornerRadius: 18))

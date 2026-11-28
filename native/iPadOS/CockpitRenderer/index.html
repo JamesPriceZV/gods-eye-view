@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; base-uri 'none'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://services.arcgisonline.com; connect-src 'self' https://terrain.reearth.land https://services.arcgisonline.com;"
+    />
+    <title>Cockpit terrain</title>
+    <link rel="stylesheet" href="cesium/Widgets/widgets.css" />
+    <link rel="stylesheet" href="cockpit.css" />
+    <script defer src="cesium/Cesium.js"></script>
+    <script defer src="cockpit.js"></script>
+  </head>
+  <body>
+    <main id="globe" aria-label="First-person terrain view"></main>
+  </body>
+</html>
