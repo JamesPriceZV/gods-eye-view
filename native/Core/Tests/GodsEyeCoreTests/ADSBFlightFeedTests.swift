@@ -62,6 +62,7 @@ struct ADSBFlightFeedTests {
         #expect(airborne.callsign == "DEMO 101")
         #expect(airborne.coordinate == FlightCoordinate(latitude: 30.27, longitude: -97.74))
         #expect(airborne.altitudeMeters == 3_048)
+        #expect(airborne.cockpitPose == nil)
         #expect(grounded.callsign == "aaa002")
         #expect(grounded.altitudeMeters == nil)
         #expect(unidentified.callsign == "aaa006")
@@ -69,6 +70,121 @@ struct ADSBFlightFeedTests {
         #expect(snapshot.source == "adsb.lol")
         #expect(snapshot.observedAt == clock.addingTimeInterval(-10))
         #expect(snapshot.freshness == .current)
+    }
+
+    @Test
+    func cockpitUsesEllipsoidalHeightAndPrefersTrueHeading() throws {
+        let contact = try telemetryContact(
+            #""alt_baro":10000,"alt_geom":12000,"true_heading":91.25,"track":89.5"#
+        )
+        let pose = try #require(contact.cockpitPose)
+        #expect(contact.altitudeMeters == 3_048)
+        #expect(abs(pose.heightMeters - 3_657.6) < 1e-9)
+        #expect(pose.headingDegrees == 91.25)
+        #expect(pose.pitchDegrees == 0)
+    }
+
+    @Test(arguments: ["", #""alt_baro":null,"#])
+    func cockpitAcceptsGeometricHeightWithoutBarometricAltitude(_ prefix: String) throws {
+        let contact = try telemetryContact(prefix + #""alt_geom":1000,"true_heading":0"#)
+        #expect(contact.altitudeMeters == nil)
+        #expect(contact.cockpitPose == FlightCockpitPose(heightMeters: 304.8, headingDegrees: 0))
+    }
+
+    @Test(arguments: ["", #""true_heading":null,"#, #""true_heading":"unknown","#,
+                      #""true_heading":-1,"#, #""true_heading":361,"#, #""true_heading":1e309,"#])
+    func cockpitFallsBackOnlyToValidTrueTrack(_ prefix: String) throws {
+        let contact = try telemetryContact(prefix + #""alt_geom":1000,"track":270.5"#)
+        #expect(contact.cockpitPose?.headingDegrees == 270.5)
+    }
+
+    @Test(arguments: ["true_heading", "track"])
+    func roundedFullCircleHeadingsNormalizeToNorth(_ field: String) throws {
+        let contact = try telemetryContact(#""alt_geom":1000,"# + "\"\(field)\":360")
+        #expect(contact.cockpitPose?.headingDegrees == 0)
+    }
+
+    @Test(arguments: [
+        #""alt_baro":"ground","alt_geom":1000,"true_heading":90"#,
+        #""alt_baro":1000,"true_heading":90"#,
+        #""alt_geom":null,"true_heading":90"#,
+        #""alt_geom":"1000","true_heading":90"#,
+        #""alt_geom":-2000.01,"true_heading":90"#,
+        #""alt_geom":100000.01,"true_heading":90"#,
+        #""alt_geom":1e309,"true_heading":90"#,
+        #""alt_geom":1000"#,
+        #""alt_geom":1000,"mag_heading":90"#,
+        #""alt_geom":1000,"true_heading":null,"track":null"#,
+        #""alt_geom":1000,"true_heading":-1,"track":361"#,
+        #""alt_geom":1000,"track":"90""#,
+        #""alt_geom":1000,"track":1e309"#,
+    ])
+    func invalidCockpitFieldsDoNotRemoveOrdinaryMapContacts(_ fields: String) throws {
+        let contact = try telemetryContact(fields)
+        #expect(contact.id == "abc123")
+        #expect(contact.coordinate == FlightCoordinate(latitude: 30, longitude: -97))
+        #expect(contact.cockpitPose == nil)
+    }
+
+    @Test(arguments: [-2_000.0, 0, 100_000])
+    func cockpitIncludesValidGeometricHeightBoundaries(_ feet: Double) throws {
+        let contact = try telemetryContact("\"alt_geom\":\(feet),\"track\":90")
+        #expect(contact.cockpitPose?.heightMeters == feet * 0.3048)
+    }
+
+    @Test(arguments: [1.0, -1.0])
+    func cockpitPitchUsesGeometricRateInFeetPerMinuteAndSpeedInKnots(_ direction: Double) throws {
+        let contact = try telemetryContact(
+            #""alt_geom":12000,"true_heading":90,"gs":60,"geom_rate":"#
+                + String(direction * 6_076.115485564304) + #", "baro_rate":0"#
+        )
+        let pitch = try #require(contact.cockpitPose?.pitchDegrees)
+        #expect(abs(pitch - direction * 45) < 1e-10)
+    }
+
+    @Test(arguments: [64.0, -64.0])
+    func airborneVerticalMotionAtZeroGroundSpeedHasVerticalFlightPath(_ rate: Double) throws {
+        let contact = try telemetryContact("\"alt_geom\":1000,\"track\":0,\"gs\":0,\"geom_rate\":\(rate)")
+        #expect(contact.cockpitPose?.pitchDegrees == (rate > 0 ? 90 : -90))
+    }
+
+    @Test(arguments: [
+        "", #""gs":60"#, #""geom_rate":1000"#, #""gs":0,"geom_rate":0"#,
+        #""gs":null,"geom_rate":1000"#, #""gs":60,"geom_rate":null"#,
+        #""gs":"60","geom_rate":1000"#, #""gs":60,"geom_rate":"1000""#,
+        #""gs":-1,"geom_rate":1000"#, #""gs":2000.01,"geom_rate":1000"#,
+        #""gs":1e309,"geom_rate":1000"#, #""gs":60,"geom_rate":1e309"#,
+        #""gs":60,"geom_rate":-20000.01"#, #""gs":60,"geom_rate":20000.01"#,
+    ])
+    func cockpitPitchIsNeutralWithoutValidGeometricMotion(_ fields: String) throws {
+        let suffix = fields.isEmpty ? "" : "," + fields
+        let contact = try telemetryContact(#""alt_geom":1000,"track":90,"baro_rate":5000"# + suffix)
+        let pose = try #require(contact.cockpitPose)
+        #expect(pose.pitchDegrees == 0)
+    }
+
+    @Test
+    func cockpitTelemetryDoesNotBypassCombinedSnapshotAndPositionAgeLimit() throws {
+        let bytes = Data("""
+            {"now":1799999990000,"ac":[
+              {"hex":"fresh","lat":30,"lon":-97,"seen_pos":110,"alt_geom":1000,"track":90},
+              {"hex":"old","lat":30,"lon":-97,"seen_pos":110.01,"alt_geom":1000,"track":90}
+            ]}
+            """.utf8)
+        let snapshot = try ADSBFlightFeed.decode(bytes, now: clock)
+        #expect(snapshot.contacts.map(\.id) == ["fresh"])
+        #expect(try #require(snapshot.contacts.first).cockpitPose != nil)
+    }
+
+    private func telemetryContact(_ fields: String) throws -> FlightContact {
+        let bytes = Data("""
+            {"now":1800000000000,"ac":[
+              {"hex":"abc123","lat":30,"lon":-97,"seen_pos":0,\(fields)}
+            ]}
+            """.utf8)
+        let snapshot = try ADSBFlightFeed.decode(bytes, now: clock)
+        #expect(snapshot.contacts.count == 1)
+        return try #require(snapshot.contacts.first)
     }
 
     @Test
@@ -160,5 +276,6 @@ struct FlightDomainTests {
         #expect(first.observedAt == nil)
         #expect(first.source == "Synthetic preview")
         #expect(first.freshness == .unknown)
+        #expect(first.contacts.allSatisfy { $0.cockpitPose == nil })
     }
 }

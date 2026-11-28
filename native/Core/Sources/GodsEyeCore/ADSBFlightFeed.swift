@@ -186,6 +186,11 @@ private struct Aircraft: Decodable {
         case hex, flight, lat, lon
         case altitude = "alt_baro"
         case positionAge = "seen_pos"
+        case geometricAltitude = "alt_geom"
+        case trueHeading = "true_heading"
+        case track
+        case geometricRate = "geom_rate"
+        case groundSpeed = "gs"
     }
 
     let contact: FlightContact?
@@ -212,7 +217,32 @@ private struct Aircraft: Decodable {
             id: id,
             callsign: callsign.isEmpty ? id : String(callsign.prefix(32)),
             coordinate: coordinate,
-            altitudeMeters: feet.flatMap { $0.isFinite ? $0 * 0.3048 : nil }
+            altitudeMeters: feet.flatMap { $0.isFinite ? $0 * 0.3048 : nil },
+            cockpitPose: Self.cockpitPose(from: row)
         )
+    }
+
+    private static func cockpitPose(from row: KeyedDecodingContainer<CodingKeys>) -> FlightCockpitPose? {
+        guard (try? row.decode(String.self, forKey: .altitude)) != "ground",
+              let feet = try? row.decode(Double.self, forKey: .geometricAltitude),
+              feet.isFinite, (-2_000...100_000).contains(feet) else { return nil }
+
+        func heading(for key: CodingKeys) -> Double? {
+            guard let degrees = try? row.decode(Double.self, forKey: key),
+                  degrees.isFinite, (0...360).contains(degrees) else { return nil }
+            return degrees == 360 ? 0 : degrees
+        }
+        guard let heading = heading(for: .trueHeading) ?? heading(for: .track) else { return nil }
+
+        var pitch = 0.0
+        if let feetPerMinute = try? row.decode(Double.self, forKey: .geometricRate),
+           feetPerMinute.isFinite, (-20_000...20_000).contains(feetPerMinute),
+           let knots = try? row.decode(Double.self, forKey: .groundSpeed),
+           knots.isFinite, (0...2_000).contains(knots) {
+            let verticalMetersPerSecond = feetPerMinute * 0.3048 / 60
+            let horizontalMetersPerSecond = knots * 1_852 / 3_600
+            pitch = atan2(verticalMetersPerSecond, horizontalMetersPerSecond) * 180 / .pi
+        }
+        return FlightCockpitPose(heightMeters: feet * 0.3048, headingDegrees: heading, pitchDegrees: pitch)
     }
 }

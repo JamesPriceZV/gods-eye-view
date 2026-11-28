@@ -15,18 +15,38 @@ public struct FlightCoordinate: Equatable, Sendable {
     }
 }
 
+public struct FlightCockpitPose: Equatable, Sendable {
+    /// Geometric altitude in metres above the WGS84 ellipsoid, not barometric altitude.
+    public let heightMeters: Double
+    /// Degrees clockwise from true north; ground track is used when true heading is unavailable.
+    public let headingDegrees: Double
+    /// Geometric flight-path angle, not measured aircraft attitude. Zero when motion data is unavailable.
+    public let pitchDegrees: Double
+
+    public init(heightMeters: Double, headingDegrees: Double, pitchDegrees: Double = 0) {
+        self.heightMeters = heightMeters
+        self.headingDegrees = headingDegrees
+        self.pitchDegrees = pitchDegrees
+    }
+}
+
 public struct FlightContact: Identifiable, Equatable, Sendable {
     public let id: String
     public let callsign: String
     public let coordinate: FlightCoordinate
     /// Reported barometric altitude in metres, when available.
     public let altitudeMeters: Double?
+    public let cockpitPose: FlightCockpitPose?
 
-    public init(id: String, callsign: String, coordinate: FlightCoordinate, altitudeMeters: Double?) {
+    public init(
+        id: String, callsign: String, coordinate: FlightCoordinate, altitudeMeters: Double?,
+        cockpitPose: FlightCockpitPose? = nil
+    ) {
         self.id = id
         self.callsign = callsign
         self.coordinate = coordinate
         self.altitudeMeters = altitudeMeters
+        self.cockpitPose = cockpitPose
     }
 }
 
