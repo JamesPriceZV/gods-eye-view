@@ -1,0 +1,182 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {};
+	objectVersion = 56;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		A10000000000000000000001 /* GodsEyeIPadApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000004 /* GodsEyeIPadApp.swift */; };
+		A10000000000000000000002 /* FlightBoard.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000005 /* FlightBoard.swift */; };
+		A10000000000000000000003 /* FlightMapScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000006 /* FlightMapScreen.swift */; };
+		A10000000000000000000007 /* GodsEyeCore in Frameworks */ = {isa = PBXBuildFile; productRef = A10000000000000000000022 /* GodsEyeCore */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+		A10000000000000000000004 /* GodsEyeIPadApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GodsEyeIPadApp.swift; sourceTree = "<group>"; };
+		A10000000000000000000005 /* FlightBoard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FlightBoard.swift; sourceTree = "<group>"; };
+		A10000000000000000000006 /* FlightMapScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FlightMapScreen.swift; sourceTree = "<group>"; };
+		A10000000000000000000008 /* GodsEyeIPad.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = GodsEyeIPad.app; sourceTree = BUILT_PRODUCTS_DIR; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		A10000000000000000000009 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (A10000000000000000000007 /* GodsEyeCore in Frameworks */,);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		A10000000000000000000010 = {
+			isa = PBXGroup;
+			children = (A10000000000000000000011 /* iPadOS */, A10000000000000000000012 /* Products */,);
+			sourceTree = "<group>";
+		};
+		A10000000000000000000011 /* iPadOS */ = {
+			isa = PBXGroup;
+			children = (
+				A10000000000000000000004 /* GodsEyeIPadApp.swift */,
+				A10000000000000000000005 /* FlightBoard.swift */,
+				A10000000000000000000006 /* FlightMapScreen.swift */,
+			);
+			path = iPadOS;
+			sourceTree = "<group>";
+		};
+		A10000000000000000000012 /* Products */ = {
+			isa = PBXGroup;
+			children = (A10000000000000000000008 /* GodsEyeIPad.app */,);
+			name = Products;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		A10000000000000000000013 /* GodsEyeIPad */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = A10000000000000000000017 /* Target configurations */;
+			buildPhases = (A10000000000000000000014 /* Sources */, A10000000000000000000009 /* Frameworks */,);
+			buildRules = ();
+			dependencies = ();
+			name = GodsEyeIPad;
+			packageProductDependencies = (A10000000000000000000022 /* GodsEyeCore */,);
+			productName = GodsEyeIPad;
+			productReference = A10000000000000000000008 /* GodsEyeIPad.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		A10000000000000000000015 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastSwiftUpdateCheck = 2720;
+				LastUpgradeCheck = 2720;
+				TargetAttributes = {
+					A10000000000000000000013 = {CreatedOnToolsVersion = 27.2;};
+				};
+			};
+			buildConfigurationList = A10000000000000000000016 /* Project configurations */;
+			compatibilityVersion = "Xcode 14.0";
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (en, Base,);
+			mainGroup = A10000000000000000000010;
+			packageReferences = (A10000000000000000000021 /* Core */,);
+			productRefGroup = A10000000000000000000012 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (A10000000000000000000013 /* GodsEyeIPad */,);
+		};
+/* End PBXProject section */
+
+/* Begin PBXSourcesBuildPhase section */
+		A10000000000000000000014 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A10000000000000000000001 /* GodsEyeIPadApp.swift in Sources */,
+				A10000000000000000000002 /* FlightBoard.swift in Sources */,
+				A10000000000000000000003 /* FlightMapScreen.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin XCBuildConfiguration section */
+		A10000000000000000000018 /* Debug project */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CLANG_ENABLE_MODULES = YES;
+				ENABLE_TESTABILITY = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
+				SDKROOT = iphoneos;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_STRICT_CONCURRENCY = complete;
+				SWIFT_TREAT_WARNINGS_AS_ERRORS = YES;
+				SWIFT_VERSION = 6.0;
+			};
+			name = Debug;
+		};
+		A10000000000000000000019 /* Release project */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CLANG_ENABLE_MODULES = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
+				SDKROOT = iphoneos;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_STRICT_CONCURRENCY = complete;
+				SWIFT_TREAT_WARNINGS_AS_ERRORS = YES;
+				SWIFT_VERSION = 6.0;
+			};
+			name = Release;
+		};
+		A10000000000000000000020 /* Debug app */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = A10000000000000000000024 /* App.xcconfig */;
+			buildSettings = {};
+			name = Debug;
+		};
+		A10000000000000000000023 /* Release app */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = A10000000000000000000024 /* App.xcconfig */;
+			buildSettings = {};
+			name = Release;
+		};
+		A10000000000000000000024 /* App.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; name = App.xcconfig; path = iPadOS/App.xcconfig; sourceTree = SOURCE_ROOT;};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		A10000000000000000000016 /* Project configurations */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (A10000000000000000000018 /* Debug project */, A10000000000000000000019 /* Release project */,);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		A10000000000000000000017 /* Target configurations */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (A10000000000000000000020 /* Debug app */, A10000000000000000000023 /* Release app */,);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+
+/* Begin XCLocalSwiftPackageReference section */
+		A10000000000000000000021 /* Core */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = Core;
+		};
+/* End XCLocalSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		A10000000000000000000022 /* GodsEyeCore */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = A10000000000000000000021 /* Core */;
+			productName = GodsEyeCore;
+		};
+/* End XCSwiftPackageProductDependency section */
+	};
+	rootObject = A10000000000000000000015 /* Project object */;
+}
