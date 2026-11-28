@@ -13,6 +13,8 @@
 		A10000000000000000000025 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000026 /* Assets.xcassets */; };
 		A10000000000000000000028 /* CockpitScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000029 /* CockpitScreen.swift */; };
 		A1000000000000000000002B /* CockpitAssetServer.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000000000000000000002C /* CockpitAssetServer.swift */; };
+		A1000000000000000000002D /* GlobeScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000000000000000000002E /* GlobeScreen.swift */; };
+		A10000000000000000000030 /* AccountScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000031 /* AccountScreen.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -23,6 +25,8 @@
 		A10000000000000000000026 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		A10000000000000000000029 /* CockpitScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CockpitScreen.swift; sourceTree = "<group>"; };
 		A1000000000000000000002C /* CockpitAssetServer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CockpitAssetServer.swift; sourceTree = "<group>"; };
+		A1000000000000000000002E /* GlobeScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GlobeScreen.swift; sourceTree = "<group>"; };
+		A10000000000000000000031 /* AccountScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AccountScreen.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -49,6 +53,8 @@
 				A10000000000000000000026 /* Assets.xcassets */,
 				A10000000000000000000029 /* CockpitScreen.swift */,
 				A1000000000000000000002C /* CockpitAssetServer.swift */,
+				A1000000000000000000002E /* GlobeScreen.swift */,
+				A10000000000000000000031 /* AccountScreen.swift */,
 			);
 			path = iPadOS;
 			sourceTree = "<group>";
@@ -65,7 +71,7 @@
 		A10000000000000000000013 /* GodsEyeIPad */ = {
 			isa = PBXNativeTarget;
 			buildConfigurationList = A10000000000000000000017 /* Target configurations */;
-			buildPhases = (A10000000000000000000014 /* Sources */, A10000000000000000000009 /* Frameworks */, A10000000000000000000027 /* Resources */, A1000000000000000000002A /* Stage Cockpit renderer */,);
+			buildPhases = (A10000000000000000000014 /* Sources */, A10000000000000000000009 /* Frameworks */, A10000000000000000000027 /* Resources */, A1000000000000000000002A /* Stage Cockpit renderer */, A10000000000000000000032 /* Stage standalone globe */,);
 			buildRules = ();
 			dependencies = ();
 			name = GodsEyeIPad;
@@ -130,6 +136,24 @@
 			shellPath = /bin/sh;
 			shellScript = "\"$SRCROOT/iPadOS/CockpitRenderer/stage-assets.sh\" \"$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH/CockpitRenderer\"\n";
 		};
+		A10000000000000000000032 /* Stage standalone globe */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = ();
+			inputPaths = (
+				"$(SRCROOT)/../package-lock.json",
+				"$(SRCROOT)/iPadOS/StandaloneWeb/stage-assets.sh",
+				"$(SRCROOT)/iPadOS/StandaloneWeb/vite.config.mjs",
+			);
+			name = "Stage standalone globe";
+			outputPaths = (
+				"$(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/StandaloneWeb",
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "\"$SRCROOT/iPadOS/StandaloneWeb/stage-assets.sh\" \"$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH/StandaloneWeb\"\n";
+		};
 /* End PBXShellScriptBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
@@ -142,6 +166,8 @@
 				A10000000000000000000003 /* FlightMapScreen.swift in Sources */,
 				A10000000000000000000028 /* CockpitScreen.swift in Sources */,
 				A1000000000000000000002B /* CockpitAssetServer.swift in Sources */,
+				A1000000000000000000002D /* GlobeScreen.swift in Sources */,
+				A10000000000000000000030 /* AccountScreen.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

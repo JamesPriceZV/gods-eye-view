@@ -22,6 +22,7 @@ final class FlightBoard {
 
     @ObservationIgnored private let feed = ADSBFlightFeed()
     @ObservationIgnored private var activeRun: UUID?
+    @ObservationIgnored private var observedCenter: FlightCoordinate?
 
     var selected: FlightContact? {
         contacts.first { $0.id == selectedID }
@@ -33,7 +34,10 @@ final class FlightBoard {
         activeRun = run
         waiting = true
         error = nil
-        selectedID = nil
+        if observedCenter != center {
+            selectedID = nil
+            observedCenter = center
+        }
 
         while !Task.isCancelled, activeRun == run {
             do {

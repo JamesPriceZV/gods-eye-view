@@ -13,7 +13,13 @@ struct FlightMapScreen: View {
     @State private var camera = MapCameraPosition.region(Self.region(near: Self.austin))
     @State private var mapCenter = Self.austin
     @State private var showsFlights = false
-    @State private var showsCockpit = false
+    @State private var presentation: FullScreenView?
+    @State private var showsAccounts = false
+
+    private enum FullScreenView: String, Identifiable {
+        case cockpit, globe
+        var id: Self { self }
+    }
 
     var body: some View {
         NavigationStack {
@@ -32,7 +38,13 @@ struct FlightMapScreen: View {
                         showsFlights = true
                     }
                 }
-                ToolbarItem(placement: .topBarTrailing) {
+                ToolbarItemGroup(placement: .topBarTrailing) {
+                    Button("Accounts", systemImage: "person.crop.circle") {
+                        showsAccounts = true
+                    }
+                    Button("Globe", systemImage: "globe") {
+                        presentation = .globe
+                    }
                     Button("Load this area", systemImage: "arrow.clockwise") {
                         center = mapCenter
                         reload &+= 1
@@ -53,8 +65,14 @@ struct FlightMapScreen: View {
                     }
             }
         }
-        .fullScreenCover(isPresented: $showsCockpit) {
-            CockpitScreen(board: board)
+        .sheet(isPresented: $showsAccounts) {
+            AccountScreen()
+        }
+        .fullScreenCover(item: $presentation) { view in
+            switch view {
+            case .cockpit: CockpitScreen(board: board)
+            case .globe: GlobeScreen()
+            }
         }
         .task(id: request) { [request] in
             guard request.isActive else { return }
@@ -150,7 +168,7 @@ struct FlightMapScreen: View {
     }
 
     private var request: Request {
-        Request(center: center, isActive: scenePhase == .active, reload: reload)
+        Request(center: center, isActive: scenePhase == .active && presentation != .globe, reload: reload)
     }
 
     private var canShowContacts: Bool {
@@ -202,7 +220,7 @@ struct FlightMapScreen: View {
             }
             if contact.cockpitPose?.supportsForwardView == true, board.snapshot?.freshness == .current {
                 Button("Enter Cockpit", systemImage: "airplane.circle") {
-                    showsCockpit = true
+                    presentation = .cockpit
                 }
                 .buttonStyle(.bordered)
                 .accessibilityIdentifier("aircraft-cockpit")

@@ -10,7 +10,7 @@ struct CockpitScreen: View {
 
     var body: some View {
         NavigationStack {
-            CockpitViewport(webView: renderer.webView)
+            EmbeddedWebView(webView: renderer.webView)
                 .background(.black)
                 .overlay {
                     switch renderer.phase {
@@ -84,7 +84,7 @@ private struct CockpitFrame: Equatable {
     let pose: FlightCockpitPose
 }
 
-private struct CockpitViewport: UIViewRepresentable {
+struct EmbeddedWebView: UIViewRepresentable {
     let webView: WKWebView
 
     func makeUIView(context: Context) -> WKWebView { webView }

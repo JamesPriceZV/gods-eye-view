@@ -3,34 +3,58 @@ import Foundation
 import Network
 import Synchronization
 
-/// Serves bundled renderer assets to WebKit workers without exposing a LAN listener.
+nonisolated struct LocalResponse: Sendable {
+    let status: Int
+    var contentType = "text/plain; charset=utf-8"
+    var body = Data()
+    var headers: [String: String] = [:]
+}
+
+/// Serves app resources and approved local routes on IPv4 loopback.
 nonisolated final class CockpitAssetServer: Sendable {
+    typealias Handler = @Sendable (URL) async throws -> LocalResponse
+
+    enum Purpose: Sendable {
+        case cockpit
+        case globe(Handler)
+        case authorization(Handler)
+    }
     private struct State {
         var started = false
         var stopped = false
         var port: UInt16?
         var onReady: (@Sendable (URL?) -> Void)?
         var connections: [ObjectIdentifier: NWConnection] = [:]
+        var requests: [ObjectIdentifier: Task<Void, Never>] = [:]
     }
 
     private let listener: NWListener
-    private let directoryDescriptor: Int32
+    private let directoryDescriptor: Int32?
+    private let purpose: Purpose
     private let route = "/" + UUID().uuidString.lowercased() + "/"
     private let queue = DispatchQueue(label: "GodsEye.CockpitAssets")
     private let state = Mutex(State())
     private static let maximumHeaderBytes = 16 * 1_024
     private static let maximumAssetBytes = 32 * 1_024 * 1_024
 
-    init(directory: URL) throws {
-        guard directory.isFileURL else { throw CocoaError(.fileReadUnsupportedScheme) }
-        let descriptor = open(directory.path, O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC)
-        guard descriptor >= 0 else { throw CocoaError(.fileReadNoSuchFile) }
+    init(directory: URL? = nil, purpose: Purpose = .cockpit) throws {
+        self.purpose = purpose
+        let descriptor: Int32?
+        if let directory {
+            guard directory.isFileURL else { throw CocoaError(.fileReadUnsupportedScheme) }
+            let resource = open(directory.path, O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC)
+            guard resource >= 0 else { throw CocoaError(.fileReadNoSuchFile) }
+            descriptor = resource
+        } else {
+            guard case .authorization = purpose else { throw CocoaError(.fileReadNoSuchFile) }
+            descriptor = nil
+        }
         let parameters = NWParameters.tcp
         parameters.requiredLocalEndpoint = .hostPort(host: .ipv4(.loopback), port: .any)
         do {
             listener = try NWListener(using: parameters, on: .any)
         } catch {
-            Darwin.close(descriptor)
+            if let descriptor { Darwin.close(descriptor) }
             throw error
         }
         directoryDescriptor = descriptor
@@ -62,27 +86,31 @@ nonisolated final class CockpitAssetServer: Sendable {
         let pending = state.withLock { state in
             state.stopped = true
             state.port = nil
-            let pending = (state.onReady, Array(state.connections.values))
+            let pending = (state.onReady, Array(state.connections.values), Array(state.requests.values))
             state.onReady = nil
             state.connections.removeAll()
+            state.requests.removeAll()
             return pending
         }
         listener.cancel()
         for connection in pending.1 { connection.cancel() }
+        for request in pending.2 { request.cancel() }
         pending.0?(nil)
     }
 
     deinit {
         listener.cancel()
         let pending = state.withLock { state in
-            let pending = (state.onReady, Array(state.connections.values))
+            let pending = (state.onReady, Array(state.connections.values), Array(state.requests.values))
             state.onReady = nil
             state.connections.removeAll()
+            state.requests.removeAll()
             return pending
         }
         for connection in pending.1 { connection.cancel() }
+        for request in pending.2 { request.cancel() }
         pending.0?(nil)
-        Darwin.close(directoryDescriptor)
+        if let descriptor = directoryDescriptor { Darwin.close(descriptor) }
     }
 
     private func listenerChanged(_ update: NWListener.State) {
@@ -96,7 +124,13 @@ nonisolated final class CockpitAssetServer: Sendable {
                 state.onReady = nil
                 return callback
             }
-            callback?(URL(string: "http://127.0.0.1:\(port)\(route)index.html"))
+            let entry: String
+            switch purpose {
+            case .cockpit: entry = route + "index.html"
+            case .globe: entry = "/"
+            case .authorization: entry = "/auth/callback"
+            }
+            callback?(URL(string: "http://127.0.0.1:\(port)\(entry)"))
         case .failed, .cancelled:
             stop()
         default:
@@ -128,7 +162,12 @@ nonisolated final class CockpitAssetServer: Sendable {
     }
 
     private func finish(_ connection: NWConnection) {
-        state.withLock { _ = $0.connections.removeValue(forKey: ObjectIdentifier(connection)) }
+        let request = state.withLock { state in
+            let id = ObjectIdentifier(connection)
+            state.connections.removeValue(forKey: id)
+            return state.requests.removeValue(forKey: id)
+        }
+        request?.cancel()
         connection.cancel()
     }
 
@@ -192,10 +231,36 @@ nonisolated final class CockpitAssetServer: Sendable {
         }
         let target = String(request[1])
         let path = String(target.split(separator: "?", maxSplits: 1, omittingEmptySubsequences: false)[0])
-        guard !target.contains("#"), path.hasPrefix(route) else {
-            respond(connection, status: "404 Not Found"); return
+        guard !target.contains("#"), path.hasPrefix("/"), !path.hasPrefix("//"),
+              let targetURL = URL(string: "http://127.0.0.1:\(port)\(target)") else {
+            respond(connection, status: "400 Bad Request"); return
         }
-        let components = path.dropFirst(route.count).split(separator: "/", omittingEmptySubsequences: false)
+        let assetPath: Substring
+        switch purpose {
+        case .cockpit:
+            guard path.hasPrefix(route) else {
+                respond(connection, status: "404 Not Found"); return
+            }
+            assetPath = path.dropFirst(route.count)
+        case let .globe(handler):
+            if path.hasPrefix("/api/") {
+                let origin = "http://127.0.0.1:\(port)"
+                guard request[0] == "GET", headers["origin", default: origin] == origin,
+                      headers["sec-fetch-site", default: "same-origin"] == "same-origin" else {
+                    respond(connection, status: "403 Forbidden"); return
+                }
+                handle(connection, target: targetURL, with: handler)
+                return
+            }
+            assetPath = path == "/" || path.hasPrefix("/share/") ? "index.html" : path.dropFirst()
+        case let .authorization(handler):
+            guard request[0] == "GET", path == "/auth/callback" else {
+                respond(connection, status: "404 Not Found"); return
+            }
+            handle(connection, target: targetURL, with: handler)
+            return
+        }
+        let components = assetPath.split(separator: "/", omittingEmptySubsequences: false)
         var names: [String] = []
         for component in components {
             guard let name = String(component).removingPercentEncoding,
@@ -213,7 +278,27 @@ nonisolated final class CockpitAssetServer: Sendable {
         respond(connection, status: "200 OK", mime: mime, bytes: bytes, head: request[0] == "HEAD")
     }
 
+    private func handle(_ connection: NWConnection, target: URL, with handler: @escaping Handler) {
+        state.withLock { state in
+            let id = ObjectIdentifier(connection)
+            guard state.connections[id] != nil else { return }
+            state.requests[id] = Task { [weak self] in
+                let response: LocalResponse
+                do {
+                    response = try await handler(target)
+                } catch {
+                    response = LocalResponse(status: 502)
+                }
+                guard !Task.isCancelled else { return }
+                let status = Self.statusLines[response.status] ?? "502 Bad Gateway"
+                self?.respond(connection, status: status, mime: response.contentType,
+                              bytes: response.body, responseHeaders: response.headers)
+            }
+        }
+    }
+
     private func readAsset(_ names: [String]) -> Data? {
+        guard let directoryDescriptor else { return nil }
         var descriptor = dup(directoryDescriptor)
         guard descriptor >= 0 else { return nil }
         defer { Darwin.close(descriptor) }
@@ -236,21 +321,43 @@ nonisolated final class CockpitAssetServer: Sendable {
 
     private func respond(
         _ connection: NWConnection, status: String, mime: String = "text/plain; charset=utf-8",
-        bytes: Data = Data(), head: Bool = false
+        bytes: Data = Data(), head: Bool = false, responseHeaders: [String: String] = [:]
     ) {
+        let optional = responseHeaders.sorted { $0.key < $1.key }.compactMap { name, value in
+            guard Self.permittedResponseHeaders.contains(name.lowercased()),
+                  value.utf8.allSatisfy({ (32...126).contains($0) }) else { return nil as String? }
+            return "\(name): \(value)\r\n"
+        }.joined()
         var response = Data(("HTTP/1.1 \(status)\r\nContent-Type: \(mime)\r\nContent-Length: \(bytes.count)\r\n"
             + "Connection: close\r\nCache-Control: no-store\r\nX-Content-Type-Options: nosniff\r\n"
-            + "Cross-Origin-Resource-Policy: same-origin\r\n\r\n").utf8)
+            + "Cross-Origin-Resource-Policy: same-origin\r\nReferrer-Policy: no-referrer\r\n"
+            + optional + "\r\n").utf8)
         if !head { response.append(bytes) }
         connection.send(content: response, completion: .contentProcessed { [weak self] _ in
             self?.finish(connection)
         })
     }
 
+    private static let statusLines = [
+        200: "200 OK", 204: "204 No Content", 303: "303 See Other",
+        400: "400 Bad Request", 403: "403 Forbidden", 404: "404 Not Found",
+        429: "429 Too Many Requests", 501: "501 Not Implemented",
+        502: "502 Bad Gateway", 503: "503 Service Unavailable"
+    ]
+
+    private static let permittedResponseHeaders: Set<String> = [
+        "location", "retry-after", "x-flight-source", "x-flight-coverage", "x-flight-reason",
+        "x-tle-source", "x-tle-cache", "x-tle-age", "x-tle-stale", "x-tle-cache-age-ms",
+        "x-tle-cache-state", "x-satcat-source", "x-satcat-cache", "x-satcat-age", "x-satcat-stale",
+        "x-satcat-cache-age-ms", "x-satcat-cache-state"
+    ]
+
     private static let mimeTypes: [String: String] = [
         "html": "text/html; charset=utf-8", "js": "text/javascript; charset=utf-8",
         "mjs": "text/javascript; charset=utf-8", "css": "text/css; charset=utf-8",
         "json": "application/json", "geojson": "application/geo+json", "czml": "application/json",
+        "webmanifest": "application/manifest+json", "geojsonl": "application/x-ndjson",
+        "md": "text/plain; charset=utf-8",
         "png": "image/png", "jpg": "image/jpeg", "jpeg": "image/jpeg", "gif": "image/gif",
         "svg": "image/svg+xml", "webp": "image/webp", "ico": "image/x-icon",
         "wasm": "application/wasm", "bin": "application/octet-stream", "ktx2": "image/ktx2",
