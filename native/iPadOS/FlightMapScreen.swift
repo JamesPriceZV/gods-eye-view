@@ -12,11 +12,12 @@ struct FlightMapScreen: View {
     @State private var reload = 0
     @State private var camera = MapCameraPosition.region(Self.region(near: Self.austin))
     @State private var mapCenter = Self.austin
+    @State private var preferredCompactColumn: NavigationSplitViewColumn = .detail
 
     var body: some View {
         @Bindable var board = board
 
-        NavigationSplitView {
+        NavigationSplitView(preferredCompactColumn: $preferredCompactColumn) {
             List(selection: $board.selectedID) {
                 Section {
                     Label(status, systemImage: statusIcon)
@@ -36,8 +37,9 @@ struct FlightMapScreen: View {
                                 .foregroundStyle(.secondary)
                         }
                         ForEach(board.contacts) { contact in
-                            flightRow(contact)
-                                .tag(contact.id)
+                            NavigationLink(value: contact.id) {
+                                flightRow(contact)
+                            }
                         }
                     }
                 } header: {
