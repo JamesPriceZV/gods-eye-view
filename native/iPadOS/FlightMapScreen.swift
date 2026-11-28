@@ -4,15 +4,14 @@ import SwiftUI
 
 struct FlightMapScreen: View {
     private static let austin = FlightCoordinate(latitude: 30.2672, longitude: -97.7431)
+    private static let attribution = URL(string: "https://www.adsb.lol/docs/open-data/api")!
 
     @Environment(\.scenePhase) private var scenePhase
     @State private var board = FlightBoard()
-    @State private var connection: MiniConnection?
     @State private var center = Self.austin
     @State private var reload = 0
     @State private var camera = MapCameraPosition.region(Self.region(near: Self.austin))
     @State private var mapCenter = Self.austin
-    @State private var showsConnection = false
 
     var body: some View {
         @Bindable var board = board
@@ -26,13 +25,25 @@ struct FlightMapScreen: View {
                     if board.waiting {
                         ProgressView().accessibilityLabel("Loading flights")
                     } else if canShowContacts {
+                        if let snapshot = board.snapshot, let observedAt = snapshot.observedAt,
+                           snapshot.freshness != .unknown {
+                            LabeledContent("Updated") {
+                                Text(observedAt, format: .dateTime.hour().minute().second())
+                            }
+                        }
+                        if board.contacts.isEmpty {
+                            Text("No aircraft in this area")
+                                .foregroundStyle(.secondary)
+                        }
                         ForEach(board.contacts) { contact in
                             flightRow(contact)
                                 .tag(contact.id)
                         }
                     }
                 } header: {
-                    Text(board.isPreview ? "Preview data" : "Mini feed")
+                    Text("Live flights")
+                } footer: {
+                    Link("adsb.lol contributors · ODbL 1.0", destination: Self.attribution)
                 }
             }
             .navigationTitle("Flights")
@@ -76,56 +87,53 @@ struct FlightMapScreen: View {
             .navigationTitle("G-d’s Eye View")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItemGroup(placement: .topBarTrailing) {
-                    if connection != nil {
-                        Button("Load this area", systemImage: "arrow.clockwise") {
-                            center = mapCenter
-                            reload &+= 1
-                        }
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button("Load this area", systemImage: "arrow.clockwise") {
+                        center = mapCenter
+                        reload &+= 1
                     }
-                    Button("Mini connection", systemImage: "network") {
-                        showsConnection = true
-                    }
+                    .disabled(board.waiting)
                 }
             }
         }
-        .sheet(isPresented: $showsConnection) {
-            MiniConnectionSheet(connection: $connection)
-        }
-        .task(id: request) {
-            guard scenePhase == .active else { return }
-            await board.observe(connection: connection, center: center)
+        .task(id: request) { [request] in
+            guard request.isActive else { return }
+            await board.observe(center: request.center)
         }
     }
 
     private struct Request: Equatable {
-        let connection: MiniConnection?
         let center: FlightCoordinate
         let isActive: Bool
         let reload: Int
     }
 
     private var request: Request {
-        Request(connection: connection, center: center, isActive: scenePhase == .active, reload: reload)
+        Request(center: center, isActive: scenePhase == .active, reload: reload)
     }
 
     private var canShowContacts: Bool {
-        !board.waiting && !board.unavailable
+        !board.waiting && board.error == nil && board.snapshot != nil
     }
 
     private var status: String {
-        if board.waiting { return "Connecting to the Mini" }
-        if board.unavailable { return "Mini feed unavailable. Check network, trust, or sign-in." }
-        if board.isPreview { return "Simulated flights near Austin" }
-        if board.snapshot.isStale { return "Stale data · \(board.snapshot.source)" }
-        if board.snapshot.observedAt == nil { return "Timestamp unknown · \(board.snapshot.source)" }
-        return board.snapshot.source
+        if board.waiting { return "Loading live flights" }
+        if case let .rateLimited(until) = board.error {
+            return "adsb.lol limit reached. Next attempt after \(until.formatted(date: .abbreviated, time: .shortened))."
+        }
+        if board.error != nil { return "Live flights unavailable. Check your internet connection." }
+        guard let snapshot = board.snapshot else { return "Loading live flights" }
+        switch snapshot.freshness {
+        case .current: return snapshot.source
+        case .stale: return "Stale data · \(snapshot.source)"
+        case .unknown: return "Timestamp unknown · \(snapshot.source)"
+        }
     }
 
     private var statusIcon: String {
-        if board.unavailable { return "exclamationmark.triangle" }
-        if board.waiting || board.snapshot.isStale { return "clock" }
-        return board.isPreview ? "play.circle" : "antenna.radiowaves.left.and.right"
+        if board.error != nil { return "exclamationmark.triangle" }
+        if board.waiting || board.snapshot?.freshness != .current { return "clock" }
+        return "antenna.radiowaves.left.and.right"
     }
 
     private func flightRow(_ contact: FlightContact) -> some View {
@@ -171,7 +179,7 @@ struct FlightMapScreen: View {
             }
         }
         .buttonStyle(.borderedProminent)
-        .disabled(board.snapshot.isStale)
+        .disabled(board.snapshot?.freshness != .current)
         .accessibilityIdentifier("aircraft-follow")
     }
 
@@ -194,66 +202,5 @@ struct FlightMapScreen: View {
             center: CLLocationCoordinate2D(latitude: point.latitude, longitude: point.longitude),
             span: MKCoordinateSpan(latitudeDelta: 0.8, longitudeDelta: 1.15)
         )
-    }
-}
-
-private struct MiniConnectionSheet: View {
-    @Environment(\.dismiss) private var dismiss
-    @Binding var connection: MiniConnection?
-    @State private var address = ""
-    @State private var lanPassword = ""
-
-    var body: some View {
-        NavigationStack {
-            Form {
-                Section("Mini HTTPS address") {
-                    TextField("https://", text: $address)
-                        .keyboardType(.URL)
-                        .textContentType(.URL)
-                        .textInputAutocapitalization(.never)
-                        .autocorrectionDisabled()
-                    SecureField("LAN owner password, if needed", text: $lanPassword)
-                        .textContentType(.password)
-                }
-                if connection != nil {
-                    Button("Use preview data", role: .destructive) {
-                        connection = nil
-                        dismiss()
-                    }
-                }
-            }
-            .navigationTitle("Mini connection")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel") { dismiss() }
-                }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Connect") {
-                        guard let validOrigin else { return }
-                        connection = MiniConnection(
-                            origin: validOrigin,
-                            lanPassword: lanPassword.isEmpty ? nil : lanPassword
-                        )
-                        dismiss()
-                    }
-                    .disabled(validOrigin == nil)
-                }
-            }
-            .onAppear {
-                address = connection?.origin.absoluteString ?? ""
-            }
-        }
-    }
-
-    private var validOrigin: URL? {
-        let text = address.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard let parts = URLComponents(string: text),
-              parts.scheme?.lowercased() == "https",
-              parts.host?.isEmpty == false,
-              parts.user == nil, parts.password == nil,
-              parts.path.isEmpty || parts.path == "/",
-              parts.query == nil, parts.fragment == nil else { return nil }
-        return parts.url
     }
 }
