@@ -26,7 +26,7 @@ struct FlightMapScreen: View {
                     if board.waiting {
                         ProgressView().accessibilityLabel("Loading flights")
                     } else if canShowContacts {
-                        ForEach(board.snapshot.contacts.prefix(180)) { contact in
+                        ForEach(board.contacts) { contact in
                             flightRow(contact)
                                 .tag(contact.id)
                         }
@@ -40,7 +40,7 @@ struct FlightMapScreen: View {
         } detail: {
             Map(position: $camera, selection: $board.selectedID) {
                 if canShowContacts {
-                    ForEach(board.snapshot.contacts.prefix(180)) { contact in
+                    ForEach(board.contacts) { contact in
                         Marker(contact.callsign, systemImage: "airplane", coordinate: coordinate(contact.coordinate))
                             .tint(contact.id == board.selectedID ? .orange : .blue)
                             .tag(contact.id)

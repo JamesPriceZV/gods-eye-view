@@ -20,6 +20,7 @@ final class FlightBoard {
     }
     var following = false
     private(set) var snapshot = FlightSnapshot.preview()
+    private(set) var contacts = FlightSnapshot.preview().contacts
     private(set) var trail: [FlightCoordinate] = []
     private(set) var waiting = false
     private(set) var unavailable = false
@@ -29,7 +30,7 @@ final class FlightBoard {
     @ObservationIgnored private var activeRun: UUID?
 
     var selected: FlightContact? {
-        snapshot.contacts.first { $0.id == selectedID }
+        contacts.first { $0.id == selectedID }
     }
 
     func observe(connection: MiniConnection?, center: FlightCoordinate) async {
@@ -40,7 +41,7 @@ final class FlightBoard {
         unavailable = false
         selectedID = nil
         if connection == nil {
-            snapshot = .preview()
+            publish(.preview(), center: center)
         }
         var previewStep = 0
         while !Task.isCancelled, activeRun == run {
@@ -51,7 +52,7 @@ final class FlightBoard {
                         lanPassword: connection.lanPassword
                     )
                     guard !Task.isCancelled, activeRun == run else { return }
-                    publish(received)
+                    publish(received, center: center)
                     unavailable = false
                 } catch {
                     guard !Task.isCancelled, activeRun == run else { return }
@@ -60,7 +61,7 @@ final class FlightBoard {
                 }
                 waiting = false
             } else {
-                publish(.preview(step: previewStep))
+                publish(.preview(step: previewStep), center: center)
                 previewStep += 1
             }
             do {
@@ -71,8 +72,9 @@ final class FlightBoard {
         }
     }
 
-    private func publish(_ received: FlightSnapshot) {
+    private func publish(_ received: FlightSnapshot, center: FlightCoordinate) {
         snapshot = received
+        contacts = received.regionalContacts(near: center)
         if received.isStale {
             following = false
         }

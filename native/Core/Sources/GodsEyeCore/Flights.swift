@@ -1,3 +1,4 @@
+import CoreLocation
 import Foundation
 
 public struct FlightCoordinate: Equatable, Sendable {
@@ -43,6 +44,21 @@ public struct FlightSnapshot: Equatable, Sendable {
     public let freshness: FlightFreshness
 
     public var isStale: Bool { freshness == .stale }
+
+    /// Nearest contacts for a bounded regional map, including worldwide feed responses.
+    public func regionalContacts(near center: FlightCoordinate) -> [FlightContact] {
+        guard center.isValid else { return [] }
+        let reference = CLLocation(latitude: center.latitude, longitude: center.longitude)
+        let nearby = contacts.compactMap { contact -> (FlightContact, CLLocationDistance)? in
+            let point = contact.coordinate
+            guard point.isValid, abs(point.latitude - center.latitude) <= 1.5 else { return nil }
+            let distance = reference.distance(from: CLLocation(latitude: point.latitude, longitude: point.longitude))
+            return distance <= 150_000 ? (contact, distance) : nil
+        }
+        return nearby.sorted { first, second in
+            first.1 == second.1 ? first.0.id < second.0.id : first.1 < second.1
+        }.prefix(180).map(\.0)
+    }
 
     /// Synthetic Austin traffic for offline UI previews and replay.
     public static func preview(step: Int = 0) -> Self {

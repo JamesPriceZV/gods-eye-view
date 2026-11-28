@@ -6,6 +6,23 @@ struct MiniFlightFeedTests {
     private let clock = Date(timeIntervalSince1970: 1_800_000_000)
     private let center = FlightCoordinate(latitude: 30.123456, longitude: -97)
 
+
+    @Test
+    func worldwideSnapshotKeepsTheClosestRegionalContactsAcrossTheDateLine() {
+        let region = FlightCoordinate(latitude: 0, longitude: 179.9)
+        let rows = [
+            FlightContact(id: "far", callsign: "Far", coordinate: center, altitudeMeters: nil),
+            FlightContact(id: "west", callsign: "West", coordinate: .init(latitude: 0, longitude: -179.9), altitudeMeters: nil),
+            FlightContact(id: "closest", callsign: "Closest", coordinate: .init(latitude: 0, longitude: 179.95), altitudeMeters: nil),
+        ]
+        let snapshot = FlightSnapshot(
+            contacts: rows, source: "OpenSky Network", coverage: "worldwide",
+            observedAt: clock, freshness: .current
+        )
+        #expect(snapshot.regionalContacts(near: region).map(\.id) == ["closest", "west"])
+        #expect(snapshot.regionalContacts(near: .init(latitude: .nan, longitude: 0)).isEmpty)
+    }
+
     @Test
     func requestUsesConfiguredHTTPSAuthorityAndFourDecimalCenter() throws {
         let origin = try #require(URL(string: "https://mini.example.test:8443/"))
