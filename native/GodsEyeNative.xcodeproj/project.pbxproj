@@ -10,6 +10,7 @@
 		A10000000000000000000002 /* FlightBoard.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000005 /* FlightBoard.swift */; };
 		A10000000000000000000003 /* FlightMapScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000006 /* FlightMapScreen.swift */; };
 		A10000000000000000000007 /* GodsEyeCore in Frameworks */ = {isa = PBXBuildFile; productRef = A10000000000000000000022 /* GodsEyeCore */; };
+		A10000000000000000000025 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000026 /* Assets.xcassets */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -17,6 +18,7 @@
 		A10000000000000000000005 /* FlightBoard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FlightBoard.swift; sourceTree = "<group>"; };
 		A10000000000000000000006 /* FlightMapScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FlightMapScreen.swift; sourceTree = "<group>"; };
 		A10000000000000000000008 /* GodsEyeIPad.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = GodsEyeIPad.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		A10000000000000000000026 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -40,6 +42,7 @@
 				A10000000000000000000004 /* GodsEyeIPadApp.swift */,
 				A10000000000000000000005 /* FlightBoard.swift */,
 				A10000000000000000000006 /* FlightMapScreen.swift */,
+				A10000000000000000000026 /* Assets.xcassets */,
 			);
 			path = iPadOS;
 			sourceTree = "<group>";
@@ -56,7 +59,7 @@
 		A10000000000000000000013 /* GodsEyeIPad */ = {
 			isa = PBXNativeTarget;
 			buildConfigurationList = A10000000000000000000017 /* Target configurations */;
-			buildPhases = (A10000000000000000000014 /* Sources */, A10000000000000000000009 /* Frameworks */,);
+			buildPhases = (A10000000000000000000014 /* Sources */, A10000000000000000000009 /* Frameworks */, A10000000000000000000027 /* Resources */,);
 			buildRules = ();
 			dependencies = ();
 			name = GodsEyeIPad;
@@ -92,6 +95,15 @@
 		};
 /* End PBXProject section */
 
+/* Begin PBXResourcesBuildPhase section */
+		A10000000000000000000027 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (A10000000000000000000025 /* Assets.xcassets in Resources */,);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
 /* Begin PBXSourcesBuildPhase section */
 		A10000000000000000000014 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
@@ -112,7 +124,7 @@
 				CLANG_ENABLE_MODULES = YES;
 				ENABLE_TESTABILITY = YES;
 				ONLY_ACTIVE_ARCH = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
+				IPHONEOS_DEPLOYMENT_TARGET = 27.1;
 				SDKROOT = iphoneos;
 				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
 				SWIFT_STRICT_CONCURRENCY = complete;
@@ -125,7 +137,7 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				CLANG_ENABLE_MODULES = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
+				IPHONEOS_DEPLOYMENT_TARGET = 27.1;
 				SDKROOT = iphoneos;
 				SWIFT_COMPILATION_MODE = wholemodule;
 				SWIFT_STRICT_CONCURRENCY = complete;

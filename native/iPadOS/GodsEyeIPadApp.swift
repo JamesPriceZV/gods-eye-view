@@ -6,5 +6,6 @@ struct GodsEyeIPadApp: App {
         WindowGroup {
             FlightMapScreen()
         }
+        .windowResizability(.contentMinSize)
     }
 }

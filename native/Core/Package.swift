@@ -5,7 +5,7 @@ import PackageDescription
 // Swift 6 language mode enables complete strict concurrency checking.
 let package = Package(
     name: "GodsEyeCore",
-    platforms: [.macOS(.v15), .iOS(.v18)],
+    platforms: [.macOS(.v15), .iOS("27.1")],
     products: [.library(name: "GodsEyeCore", targets: ["GodsEyeCore"])],
     targets: [
         .target(

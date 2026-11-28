@@ -12,83 +12,25 @@ struct FlightMapScreen: View {
     @State private var reload = 0
     @State private var camera = MapCameraPosition.region(Self.region(near: Self.austin))
     @State private var mapCenter = Self.austin
-    @State private var preferredCompactColumn: NavigationSplitViewColumn = .detail
+    @State private var showsFlights = false
 
     var body: some View {
-        @Bindable var board = board
-
-        NavigationSplitView(preferredCompactColumn: $preferredCompactColumn) {
-            List(selection: $board.selectedID) {
-                Section {
-                    Label(status, systemImage: statusIcon)
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                    if board.waiting {
-                        ProgressView().accessibilityLabel("Loading flights")
-                    } else if canShowContacts {
-                        if let snapshot = board.snapshot, let observedAt = snapshot.observedAt,
-                           snapshot.freshness != .unknown {
-                            LabeledContent("Updated") {
-                                Text(observedAt, format: .dateTime.hour().minute().second())
-                            }
-                        }
-                        if board.contacts.isEmpty, board.snapshot?.freshness == .current {
-                            Text("No aircraft in this area")
-                                .foregroundStyle(.secondary)
-                        }
-                        ForEach(board.contacts) { contact in
-                            NavigationLink(value: contact.id) {
-                                flightRow(contact)
-                            }
-                        }
-                    }
-                } header: {
-                    Text("Live flights")
-                } footer: {
-                    Link("adsb.lol contributors · ODbL 1.0", destination: Self.attribution)
-                }
+        NavigationStack {
+            ArrangementView {
+                flightMap
+            } secondary: {
+                flightList
+                    .splitArrangementLayoutRatio(0.28)
             }
-            .navigationTitle("Flights")
-            .navigationSplitViewColumnWidth(min: 240, ideal: 280, max: 350)
-        } detail: {
-            Map(position: $camera, selection: $board.selectedID) {
-                if canShowContacts {
-                    ForEach(board.contacts) { contact in
-                        Marker(contact.callsign, systemImage: "airplane", coordinate: coordinate(contact.coordinate))
-                            .tint(contact.id == board.selectedID ? .orange : .blue)
-                            .tag(contact.id)
-                    }
-                    if board.trail.count > 1 {
-                        MapPolyline(coordinates: board.trail.map(coordinate))
-                            .stroke(.orange, lineWidth: 3)
-                    }
-                }
-            }
-            .mapStyle(.standard(elevation: .realistic, pointsOfInterest: .excludingAll))
-            .mapControls {
-                MapCompass()
-                MapScaleView()
-            }
-            .onMapCameraChange(frequency: .onEnd) { context in
-                let coordinate = context.region.center
-                mapCenter = FlightCoordinate(latitude: coordinate.latitude, longitude: coordinate.longitude)
-                if camera.positionedByUser {
-                    board.following = false
-                }
-            }
-            .onChange(of: board.selected?.coordinate) {
-                if board.following {
-                    moveToSelected()
-                }
-            }
-            .safeAreaInset(edge: .bottom) {
-                if let contact = board.selected, canShowContacts {
-                    aircraftActions(contact)
-                }
-            }
+            .arrangementViewStyle(.split)
             .navigationTitle("G-d’s Eye View")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
+                ToolbarItem(placement: .topBarLeading) {
+                    Button("Flights", systemImage: "list.bullet") {
+                        showsFlights = true
+                    }
+                }
                 ToolbarItem(placement: .topBarTrailing) {
                     Button("Load this area", systemImage: "arrow.clockwise") {
                         center = mapCenter
@@ -98,9 +40,102 @@ struct FlightMapScreen: View {
                 }
             }
         }
+        .sheet(isPresented: $showsFlights) {
+            NavigationStack {
+                flightList
+                    .navigationTitle("Flights")
+                    .navigationBarTitleDisplayMode(.inline)
+                    .toolbar {
+                        ToolbarItem(placement: .confirmationAction) {
+                            Button("Done") { showsFlights = false }
+                        }
+                    }
+            }
+        }
         .task(id: request) { [request] in
             guard request.isActive else { return }
             await board.observe(center: request.center)
+        }
+    }
+
+    private var flightList: some View {
+        List {
+            Section {
+                Label(status, systemImage: statusIcon)
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                if board.waiting {
+                    ProgressView().accessibilityLabel("Loading flights")
+                } else if canShowContacts {
+                    if let snapshot = board.snapshot, let observedAt = snapshot.observedAt,
+                       snapshot.freshness != .unknown {
+                        LabeledContent("Updated") {
+                            Text(observedAt, format: .dateTime.hour().minute().second())
+                        }
+                    }
+                    if board.contacts.isEmpty, board.snapshot?.freshness == .current {
+                        Text("No aircraft in this area")
+                            .foregroundStyle(.secondary)
+                    }
+                    ForEach(board.contacts) { contact in
+                        Button {
+                            board.selectedID = contact.id
+                            showsFlights = false
+                        } label: {
+                            flightRow(contact)
+                        }
+                        .buttonStyle(.plain)
+                        .listRowBackground(
+                            board.selectedID == contact.id ? Color.accentColor.opacity(0.14) : nil
+                        )
+                        .accessibilityAddTraits(board.selectedID == contact.id ? .isSelected : [])
+                    }
+                }
+            } header: {
+                Text("Live flights")
+            } footer: {
+                Link("adsb.lol contributors · ODbL 1.0", destination: Self.attribution)
+            }
+        }
+    }
+
+    private var flightMap: some View {
+        @Bindable var board = board
+
+        return Map(position: $camera, selection: $board.selectedID) {
+            if canShowContacts {
+                ForEach(board.contacts) { contact in
+                    Marker(contact.callsign, systemImage: "airplane", coordinate: coordinate(contact.coordinate))
+                        .tint(contact.id == board.selectedID ? .orange : .blue)
+                        .tag(contact.id)
+                }
+                if board.trail.count > 1 {
+                    MapPolyline(coordinates: board.trail.map(coordinate))
+                        .stroke(.orange, lineWidth: 3)
+                }
+            }
+        }
+        .mapStyle(.standard(elevation: .realistic, pointsOfInterest: .excludingAll))
+        .mapControls {
+            MapCompass()
+            MapScaleView()
+        }
+        .onMapCameraChange(frequency: .onEnd) { context in
+            let coordinate = context.region.center
+            mapCenter = FlightCoordinate(latitude: coordinate.latitude, longitude: coordinate.longitude)
+            if camera.positionedByUser {
+                board.following = false
+            }
+        }
+        .onChange(of: board.selected?.coordinate) {
+            if board.following {
+                moveToSelected()
+            }
+        }
+        .safeAreaInset(edge: .bottom) {
+            if let contact = board.selected, canShowContacts {
+                aircraftActions(contact)
+            }
         }
     }
 
