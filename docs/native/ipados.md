@@ -1,6 +1,12 @@
 # Native iPadOS client proposal
 
-**Review scope.** Plan a native SwiftUI iPadOS app that uses the same Swift package, service and signed-off map contracts as the macOS app. This proposal adds no app code or package. The iPad is a client of the existing Mini and keeps its v0.3.0 web app available while the native client is qualified.
+**Review scope.** Start the native SwiftUI iPadOS app with the first regional flight workflow. The checked-in GodsEyeIPad scheme uses the shared GodsEyeCore Swift package. Both use Swift 6 language mode with warnings as errors and have zero external package dependencies. The iPad is a client of the existing Mini and keeps its v0.3.0 web app available during native qualification.
+
+## Running the first build
+
+Open `native/GodsEyeNative.xcodeproj` in Xcode 27.2, select **GodsEyeIPad**, then run on an iPad simulator. The initial Austin preview uses synthetic contacts. Select a list row or map marker to see altitude, observe its recent trail, and follow or stop following. Use **Mini connection** to enter the Mini's HTTPS address. On the direct LAN route, enter its owner password. The app keeps that password in memory for the connection and uses system certificate trust.
+
+The initial build has an iPad mini (A20 Pro) simulator launch and an unsigned generic iOS Release build. Physical iPad trust, live native feed rendering, interaction acceptance, and cockpit rendering are still separate gates.
 
 ## First milestone
 
