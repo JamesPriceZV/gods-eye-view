@@ -31,7 +31,7 @@ struct FlightMapScreen: View {
                                 Text(observedAt, format: .dateTime.hour().minute().second())
                             }
                         }
-                        if board.contacts.isEmpty {
+                        if board.contacts.isEmpty, board.snapshot?.freshness == .current {
                             Text("No aircraft in this area")
                                 .foregroundStyle(.secondary)
                         }

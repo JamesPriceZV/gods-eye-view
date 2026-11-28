@@ -41,13 +41,14 @@ struct ADSBFlightFeedTests {
             {"now":1799999990000,"ac":[
               {"hex":"AAA001","flight":" DEMO 101 ","lat":30.27,"lon":-97.74,"alt_baro":10000,"seen_pos":1.25},
               {"hex":"aaa001","flight":"duplicate","lat":31,"lon":-95,"alt_baro":2000,"seen_pos":1.25},
-              {"hex":"aaa002","flight":"   ","lat":30,"lon":-97,"alt_baro":"ground","seen_pos":120},
+              {"hex":"aaa002","flight":"   ","lat":30,"lon":-97,"alt_baro":"ground","seen_pos":110},
               {"hex":"aaa003","flight":"unpositioned","alt_baro":1401,"seen_pos":0},
               {"hex":"aaa004","flight":"invalid latitude","lat":91,"lon":-97,"alt_baro":1300},
-              {"hex":"aaa005","flight":"old position","lat":30,"lon":-97,"seen_pos":120.01},
+              {"hex":"aaa005","flight":"old position","lat":30,"lon":-97,"seen_pos":110.01},
               {"hex":"aaa006","lat":30.5,"lon":-97.5,"seen_pos":0},
               {"hex":"aaa007","lat":30.5,"lon":-97.5},
               {"hex":"aaa008","lat":30.5,"lon":-97.5,"seen_pos":null},
+              {"hex":"aaa009","lat":30.5,"lon":-97.5,"seen_pos":-0.01},
               "malformed row"
             ]}
             """.utf8)

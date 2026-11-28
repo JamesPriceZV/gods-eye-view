@@ -12,7 +12,7 @@ public enum FlightFeedError: Error, Equatable, Sendable {
 public actor ADSBFlightFeed {
     static let maximumResponseBytes = 8 * 1024 * 1024
     private static let radiusNauticalMiles = 100
-    fileprivate static let freshnessLimit: TimeInterval = 120
+    private static let freshnessLimit: TimeInterval = 120
 
     private let session: URLSession
     private var retryAfter: Date?
@@ -96,14 +96,21 @@ public actor ADSBFlightFeed {
             throw FlightFeedError.malformedResponse
         }
         let observedAt = payload.observedAt
-        let freshness: FlightFreshness
-        if let observedAt, observedAt <= now.addingTimeInterval(30) {
-            freshness = now.timeIntervalSince(observedAt) > freshnessLimit ? .stale : .current
-        } else {
-            freshness = .unknown
+        let snapshotAge = observedAt.flatMap { date in
+            date <= now.addingTimeInterval(30) ? max(0, now.timeIntervalSince(date)) : nil
+        }
+        let freshness = snapshotAge.map {
+            $0 > freshnessLimit ? FlightFreshness.stale : .current
+        } ?? .unknown
+        var identifiers: Set<String> = []
+        let contacts = payload.aircraft.compactMap { aircraft -> FlightContact? in
+            guard let contact = aircraft.contact, let age = aircraft.positionAge,
+                  (0...freshnessLimit).contains(age + (snapshotAge ?? 0)), age >= 0,
+                  identifiers.insert(contact.id).inserted else { return nil }
+            return contact
         }
         return FlightSnapshot(
-            contacts: payload.contacts,
+            contacts: contacts,
             source: "adsb.lol",
             coverage: "Regional ADS-B",
             observedAt: observedAt,
@@ -147,7 +154,7 @@ private struct ADSBSnapshot: Decodable {
     }
 
     let observedAt: Date?
-    let contacts: [FlightContact]
+    let aircraft: [Aircraft]
 
     init(from decoder: any Decoder) throws {
         let payload = try decoder.container(keyedBy: CodingKeys.self)
@@ -162,19 +169,15 @@ private struct ADSBSnapshot: Decodable {
         guard let count = rows.count, count <= 50_000 else {
             throw FlightFeedError.malformedResponse
         }
-        var decoded: [FlightContact] = []
-        var identifiers: Set<String> = []
-        var sawRecognizedAircraft = false
+        var decoded: [Aircraft] = []
         while !rows.isAtEnd {
             let row = try rows.superDecoder()
-            guard let aircraft = try? Aircraft(from: row) else { continue }
-            sawRecognizedAircraft = true
-            if let contact = aircraft.contact, aircraft.isRecent, identifiers.insert(contact.id).inserted {
-                decoded.append(contact)
+            if let aircraft = try? Aircraft(from: row) {
+                decoded.append(aircraft)
             }
         }
-        guard count == 0 || sawRecognizedAircraft else { throw FlightFeedError.malformedResponse }
-        contacts = decoded
+        guard count == 0 || !decoded.isEmpty else { throw FlightFeedError.malformedResponse }
+        aircraft = decoded
     }
 }
 
@@ -186,15 +189,14 @@ private struct Aircraft: Decodable {
     }
 
     let contact: FlightContact?
-    let isRecent: Bool
+    let positionAge: TimeInterval?
 
     init(from decoder: any Decoder) throws {
         let row = try decoder.container(keyedBy: CodingKeys.self)
         let id = try row.decode(String.self, forKey: .hex)
             .trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
         guard !id.isEmpty, id.utf8.count <= 64 else { throw FlightFeedError.malformedResponse }
-        let positionAge = try row.decodeIfPresent(Double.self, forKey: .positionAge)
-        isRecent = positionAge.map { (0...ADSBFlightFeed.freshnessLimit).contains($0) } ?? false
+        positionAge = try row.decodeIfPresent(Double.self, forKey: .positionAge)
         let latitude = try row.decodeIfPresent(Double.self, forKey: .lat)
         let longitude = try row.decodeIfPresent(Double.self, forKey: .lon)
         guard let latitude, let longitude else {
