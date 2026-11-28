@@ -9,6 +9,7 @@ struct FlightMapScreen: View {
     @State private var board = FlightBoard()
     @State private var connection: MiniConnection?
     @State private var center = Self.austin
+    @State private var reload = 0
     @State private var camera = MapCameraPosition.region(Self.region(near: Self.austin))
     @State private var mapCenter = Self.austin
     @State private var showsConnection = false
@@ -79,6 +80,7 @@ struct FlightMapScreen: View {
                     if connection != nil {
                         Button("Load this area", systemImage: "arrow.clockwise") {
                             center = mapCenter
+                            reload &+= 1
                         }
                     }
                     Button("Mini connection", systemImage: "network") {
@@ -100,10 +102,11 @@ struct FlightMapScreen: View {
         let connection: MiniConnection?
         let center: FlightCoordinate
         let isActive: Bool
+        let reload: Int
     }
 
     private var request: Request {
-        Request(connection: connection, center: center, isActive: scenePhase == .active)
+        Request(connection: connection, center: center, isActive: scenePhase == .active, reload: reload)
     }
 
     private var canShowContacts: Bool {
