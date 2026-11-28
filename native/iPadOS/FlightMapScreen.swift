@@ -200,14 +200,16 @@ struct FlightMapScreen: View {
                     followButton
                 }
             }
-            if contact.cockpitPose != nil, board.snapshot?.freshness == .current {
+            if contact.cockpitPose?.supportsForwardView == true, board.snapshot?.freshness == .current {
                 Button("Enter Cockpit", systemImage: "airplane.circle") {
                     showsCockpit = true
                 }
                 .buttonStyle(.bordered)
                 .accessibilityIdentifier("aircraft-cockpit")
             } else {
-                Text("Cockpit needs live geometric altitude and heading")
+                Text(contact.cockpitPose == nil
+                     ? "Cockpit needs live geometric altitude and heading"
+                     : "Cockpit needs a current forward flight direction")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }

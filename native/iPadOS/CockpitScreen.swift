@@ -62,7 +62,8 @@ struct CockpitScreen: View {
 
     private var frame: CockpitFrame? {
         guard board.error == nil, board.snapshot?.freshness == .current,
-              let contact = board.selected, let pose = contact.cockpitPose else { return nil }
+              let contact = board.selected, let pose = contact.cockpitPose,
+              pose.supportsForwardView else { return nil }
         return CockpitFrame(coordinate: contact.coordinate, pose: pose)
     }
 
@@ -72,6 +73,10 @@ struct CockpitScreen: View {
         Text("\((frame.pose.heightMeters / 0.3048).formatted(.number.precision(.fractionLength(0)))) ft GNSS")
         Text("\(frame.pose.headingDegrees.formatted(.number.precision(.fractionLength(0))))° true")
     }
+}
+
+extension FlightCockpitPose {
+    var supportsForwardView: Bool { abs(pitchDegrees) < 90 }
 }
 
 private struct CockpitFrame: Equatable {

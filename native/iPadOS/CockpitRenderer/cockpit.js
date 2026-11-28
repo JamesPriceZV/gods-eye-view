@@ -13,6 +13,7 @@
   let initialization;
   let renderFailure;
   let poseRevision = 0;
+  let renderedRevision = 0;
 
   async function initialize() {
     if (window.Cesium?.VERSION !== cesiumVersion) {
@@ -42,7 +43,8 @@
       throw new Error('Cockpit map sources returned unsupported data.');
     }
 
-    const viewer = new Cesium.Viewer(document.getElementById('globe'), {
+    const viewport = document.getElementById('globe');
+    const viewer = new Cesium.Viewer(viewport, {
       terrainProvider: terrain,
       baseLayer: new Cesium.ImageryLayer(imagery),
       animation: false,
@@ -76,6 +78,23 @@
     );
     viewer.scene.renderError.addEventListener((_scene, error) => {
       renderFailure = error;
+    });
+    let resizing = false;
+    const resizeObserver = new ResizeObserver(async () => {
+      const revision = poseRevision;
+      if (resizing || revision === 0 || renderedRevision !== revision) return;
+      resizing = true;
+      try {
+        await waitForRenderedTerrain(viewer, revision);
+      } catch (error) {
+        if (revision === poseRevision) renderFailure ??= error;
+      } finally {
+        resizing = false;
+      }
+    });
+    resizeObserver.observe(viewport);
+    window.addEventListener('pagehide', () => resizeObserver.disconnect(), {
+      once: true,
     });
     return { viewer, terrain };
   }
@@ -224,6 +243,7 @@
     });
 
     const surface = await waitForRenderedTerrain(viewer, revision);
+    renderedRevision = revision;
     const applied = camera.positionCartographic;
     return {
       rendered: true,
